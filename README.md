@@ -18,6 +18,6 @@ Uma aplicação web ultrarrápida desenvolvida em Flask para compartilhamento lo
 1. **Clone o repositório:**
    ```bash
    git clone https://github.com/YgorAlberto/fastPhoto.git
-   cd fast-photo-transfer
+   cd fastPhoto
    chmod +x start.sh
    ./start.sh
