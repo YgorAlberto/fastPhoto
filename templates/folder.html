@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ foldername }}</title>
+    <style>
+        body { font-family: sans-serif; padding: 15px; background: #f4f4f4; margin: 0; }
+        .header { background: white; padding: 15px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 15px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
+        .list { display: flex; flex-direction: column; gap: 5px; }
+        .item { background: white; position: relative; border-radius: 5px; overflow: hidden; border: 1px solid #ddd; height: 110px; }
+        .item img, .item video { width: 100%; height: 100%; object-fit: cover; }
+        .list .item { display: flex; align-items: center; height: 60px; padding-left: 45px; }
+        .list .item img, .list .item video { width: 50px; height: 50px; flex-shrink: 0; }
+        .cb { position: absolute; left: 8px; top: 8px; transform: scale(1.8); z-index: 10; cursor: pointer; }
+        .btn-row { display: flex; gap: 5px; margin-top: 8px; }
+        .btn { flex: 1; padding: 10px; border: none; border-radius: 4px; cursor: pointer; font-size: 11px; color: white; font-weight: bold; text-align: center; }
+    </style>
+</head>
+<body>
+<div class="header">
+    <a href="/fastphoto" style="text-decoration:none;">⬅ Voltar</a> | <b>Pasta: {{ foldername }}</b>
+    <form method="POST" enctype="multipart/form-data" style="margin-top:10px;">
+        <input type="file" name="files" multiple>
+        <button type="submit" style="width:100%; padding:10px; margin-top:5px; background:#007bff; color:white; border:none; border-radius:4px; font-weight:bold;">UPLOAD</button>
+    </form>
+    <div class="btn-row">
+        <button class="btn" style="background:#6c757d;" onclick="changeView('grid')">Grade</button>
+        <button class="btn" style="background:#6c757d;" onclick="changeView('list')">Lista</button>
+        <button class="btn" style="background:#17a2b8;" onclick="toggleAll()">Todos</button>
+    </div>
+    <div class="btn-row">
+        <button class="btn" style="background:#28a745;" onclick="downloadSequentially()">BAIXAR SELECIONADOS</button>
+        <button class="btn" style="background:#dc3545;" onclick="deleteSelected()">EXCLUIR</button>
+    </div>
+</div>
+
+<form id="bulkForm" action="/delete_items/{{ foldername }}" method="POST">
+    <div id="mainView" class="grid">
+        {% for file in files %}
+        <div class="item">
+            <input type="checkbox" name="selected_files" value="{{ file }}" class="cb" data-url="/download/{{ foldername }}/{{ file }}">
+            {% if file.lower().endswith(('.mp4', '.mov', '.webm')) %}
+                <video src="/download/{{ foldername }}/{{ file }}"></video>
+            {% else %}
+                <img src="/download/{{ foldername }}/{{ file }}" loading="lazy">
+            {% endif %}
+            <a href="/download/{{ foldername }}/{{ file }}" download style="position:absolute; right:5px; bottom:5px; background:rgba(0,0,0,0.6); color:white; padding:4px; border-radius:3px; text-decoration:none; font-size:10px;">💾</a>
+        </div>
+        {% endfor %}
+    </div>
+</form>
+
+<script>
+    function changeView(mode) { document.getElementById('mainView').className = mode; }
+    
+    function toggleAll() {
+        let cbs = document.querySelectorAll('.cb');
+        let anyUnchecked = Array.from(cbs).some(c => !c.checked);
+        cbs.forEach(c => c.checked = anyUnchecked);
+    }
+
+    // Função para baixar arquivos um por um
+    async function downloadSequentially() {
+        const selected = document.querySelectorAll('input[name="selected_files"]:checked');
+        
+        if (selected.length === 0) {
+            alert("Selecione pelo menos um arquivo.");
+            return;
+        }
+
+        if (selected.length > 10) {
+            if (!confirm(`Você está prestes a baixar ${selected.length} arquivos individualmente. O navegador pode pedir permissão. Continuar?`)) return;
+        }
+
+        for (let i = 0; i < selected.length; i++) {
+            const url = selected[i].getAttribute('data-url');
+            const filename = selected[i].value;
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            // Pequeno delay para não travar o navegador e garantir que os downloads iniciem
+            await new Promise(resolve => setTimeout(resolve, 300));
+        }
+    }
+
+    function deleteSelected() {
+        const selected = document.querySelectorAll('input[name="selected_files"]:checked');
+        if (selected.length === 0) {
+            alert("Selecione pelo menos um arquivo.");
+            return;
+        }
+        if (confirm('Excluir itens selecionados?')) {
+            document.getElementById('bulkForm').submit();
+        }
+    }
+</script>
+</body>
+</html>
